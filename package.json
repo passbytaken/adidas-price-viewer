@@ -1,0 +1,15 @@
+{
+  "name": "adidas-price-viewer",
+  "version": "1.0.0",
+  "description": "Query adidas.com.cn product image and price by article ID",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

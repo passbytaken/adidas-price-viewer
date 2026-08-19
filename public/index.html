@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>阿迪达斯货号价格查询</title>
+    <style>
+      :root {
+        --bg: #f1efe8;
+        --panel: #fffdf8;
+        --ink: #171717;
+        --accent: #0a0a0a;
+        --muted: #6a665d;
+        --line: #dfd8ca;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Avenir Next", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 10% 20%, #fff9ea 0 25%, transparent 35%),
+          radial-gradient(circle at 90% 80%, #e9f3ff 0 20%, transparent 30%),
+          var(--bg);
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+
+      .wrap {
+        width: min(680px, 100%);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        font-size: clamp(24px, 3.3vw, 34px);
+        letter-spacing: 0.02em;
+      }
+
+      .search {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 16px;
+        background: #fff;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 0 18px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        cursor: pointer;
+      }
+
+      .tip {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .result {
+        margin-top: 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        min-height: 220px;
+        display: grid;
+        place-items: center;
+      }
+
+      .hidden { display: none; }
+
+      .card {
+        width: 100%;
+        display: grid;
+        gap: 14px;
+      }
+
+      .card img {
+        width: 100%;
+        max-height: 360px;
+        object-fit: contain;
+        border-radius: 10px;
+        background: #f7f7f7;
+      }
+
+      .meta {
+        display: grid;
+        gap: 6px;
+      }
+
+      .sku {
+        font-size: 22px;
+        font-weight: 600;
+      }
+
+      .price {
+        font-size: 24px;
+        font-weight: 700;
+      }
+
+      .msg {
+        color: var(--muted);
+      }
+
+      .error {
+        color: #b52020;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>adidas 商品价格查询</h1>
+      <div class="search">
+        <input id="articleInput" placeholder="输入货号，例如 KK1551" />
+        <button id="queryBtn">查询</button>
+      </div>
+      <p class="tip">页面只展示：商品图片、货号、价格</p>
+
+      <section class="result" id="resultBox">
+        <p class="msg" id="message">请输入货号并点击查询</p>
+        <div class="card hidden" id="card">
+          <img id="productImage" alt="商品图片" />
+          <div class="meta">
+            <div class="sku" id="productSku"></div>
+            <div class="price" id="productPrice"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const input = document.getElementById('articleInput');
+      const button = document.getElementById('queryBtn');
+      const card = document.getElementById('card');
+      const image = document.getElementById('productImage');
+      const sku = document.getElementById('productSku');
+      const price = document.getElementById('productPrice');
+      const message = document.getElementById('message');
+
+      function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.className = isError ? 'msg error' : 'msg';
+        message.classList.remove('hidden');
+        card.classList.add('hidden');
+      }
+
+      function showCard(data) {
+        sku.textContent = `货号：${data.articleId}`;
+        price.textContent = data.price === null ? '价格：暂无' : `价格：¥${data.price.toFixed(2)}`;
+        image.src = data.imageUrl || '';
+        image.alt = data.articleId;
+        message.classList.add('hidden');
+        card.classList.remove('hidden');
+      }
+
+      async function queryProduct() {
+        const articleId = input.value.trim().toUpperCase();
+        if (!articleId) {
+          showMessage('请先输入货号', true);
+          return;
+        }
+
+        showMessage('查询中...');
+
+        try {
+          const resp = await fetch(`/api/adidas/${encodeURIComponent(articleId)}`);
+          const data = await resp.json();
+
+          if (!resp.ok) {
+            showMessage(data.error || '查询失败', true);
+            return;
+          }
+
+          showCard(data);
+        } catch (err) {
+          showMessage(`请求异常：${err.message}`, true);
+        }
+      }
+
+      button.addEventListener('click', queryProduct);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') queryProduct();
+      });
+    </script>
+  </body>
+</html>
